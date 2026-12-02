@@ -3,8 +3,25 @@
 ## Unreleased
 
 Text only: no number, computation or default changed. From a user's notes on a kelp-mapping thesis that ran the tool
-(sample --design random, sample --other, estimate, certify, weighted_auroc), checked against the code.
+(sample --design random, sample --other, estimate, certify, weighted_auroc), checked against the code; the first four
+items below come from the user's second notes (2 December 2026). Numbers quoted from those notes are the user's, not
+recorded here.
 
+- **A reviewer made from the training labels.** README's guarantees, Usage's `estimate` and `certify` text, the skill
+  and the MCP server's `estimate` and `certify` limits now say that a reviewer whose labels come from the map's own
+  training labels, or from their source, grades agreement with that source, not accuracy. In the user's kelp map,
+  judged against the training labels' source, confidence ranked the errors at an AUC of 0.93 to 0.99 and `certify`
+  certified 80 to 90% of each zone; against 0.6 m aerial imagery, inside the cells where two maps differ, one year's
+  AUC was 0.11 to 0.29. The two AUCs are on different cells.
+- **When the confidence design saves labels.** Usage now says, after the design table, that it pays only when the
+  model's confidence ranks its errors as the reviewer judges them, and to use `--design random` against an
+  independent reference unless a pilot sample there shows that the confidence separates the errors. In the user's
+  replay against the aerial imagery, the confidence design's intervals were 1.3 to 1.5 times as wide as a random
+  sample's.
+- **`grade` for a mixed sample.** Usage's `grade` section now says that it reads a sample of one's own map mixing
+  strata labelled in full with strata sampled at random, and that it gives no interval for a cell of the error matrix.
+- **Three names.** README now lists the PyPI name `olmoearth-inferencex`, the module `oe_inferencex` and the command
+  `oe-inferencex`.
 - **Labelling blind.** Usage's first sample and its `certify` section, and the MCP server's limits for `sample`, said
   to hide `map_class` only. A sample's CSV also carries `confidence`, `stratum` and `condition`, and the stratified
   designs write the rows stratum by stratum, so a reviewer labelling in the CSV's order could see how sure the map was,

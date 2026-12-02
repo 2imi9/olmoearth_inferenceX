@@ -84,6 +84,9 @@ TITLES = {
     "verify": "Can I trust this map's certificate? Check it, and whether a point lies in its certified zone",
 }
 
+REVIEWER_SOURCE_NOTE = ("A reviewer whose labels come from the map's own training labels, or from their source, "
+                        "grades agreement with that source, not accuracy.")
+
 HARD_RULES = (
     "A review set is not a sample. It is chosen to hold errors, so its error rate overstates the map's. estimate and "
     "certify refuse it.",
@@ -1230,7 +1233,7 @@ def estimate(
         ["Labels are assumed right: the interval describes agreement with the reviewer's labels. If the reviewer "
          "makes mistakes, the true rate can fall outside it; reviewer_false_alarm and reviewer_miss widen it for a "
          "reviewer who errs as often as the user states."] if not (r.get("reviewer_false_alarm") or r.get("reviewer_miss"))
-        else []) + ["It is a rate over the windows; it does not say which windows are wrong."]
+        else []) + [REVIEWER_SOURCE_NOTE, "It is a rate over the windows; it does not say which windows are wrong."]
     limits += _warnings(_tagged(printed, "warning")) + _warnings([r.get("per_class_warning")]) + _warnings(class_warnings)
     scope = r.get("scope")
     # the note on conditions outside the whole-map interval is said in the conclusion; once is enough
@@ -1417,7 +1420,8 @@ def certify(
               "The rate holds for the certified windows together, not for each window.",
               ((_cap(r["bounds_note"]) + " ") if r.get("bounds_note") else "")
               + "Labels are assumed right: the zone describes agreement with the reviewer's labels. The guarantee also "
-              "needs the labelled windows to be a random sample."] + ([_cap(est.ISSUED_NOTE)] if certified else [])
+              "needs the labelled windows to be a random sample.",
+              REVIEWER_SOURCE_NOTE] + ([_cap(est.ISSUED_NOTE)] if certified else [])
     # with no zone and no condition, the note is the conclusion's reason, said there once
     scope = r.get("scope")
     # A product's range leaves pixels out, and "N of M windows" counts only the rest: the whole-map reply dropped
