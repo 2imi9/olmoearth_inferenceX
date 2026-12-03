@@ -1303,7 +1303,8 @@ def _which_map(r, out):
             f"b right on {r['n_b_right']}, neither on {r['n_neither']}"
             + (f", {r['n_unjudged']} could not be judged." if r["n_unjudged"] else ".")]
     limits = [r["note"], "The interval is a union bound over the two maps' shares of the differing windows, each exact, "
-              "so it covers the accuracy difference at least 95% of the time; it is not either map's accuracy."] + \
+              "so it covers the accuracy difference at least 95% of the time; it is not either map's accuracy.",
+              REVIEWER_SOURCE_NOTE] + \
         ([r["verdict_note"]] if sign and r.get("verdict_note") else []) + _notes(r.get("notes", []))
     nxt = ("For either map's own accuracy: sample with design \"random\" on that map's scores, have a reviewer label "
            "every row, then estimate." if v else
