@@ -627,7 +627,11 @@ such switch. The tiles design and `--per-class` refuse `?`. `certify` counts eve
 and keeps the guarantee. Each `?` widens the result, so judging them is worth it where possible.
 
 `estimate` and `certify` treat the labels as right. Their interval and zone describe agreement with the reviewer's
-labels; if the reviewer marks correct windows wrong or misses errors, the true rate can fall outside them. No
+labels; if the reviewer marks correct windows wrong or misses errors, the true rate can fall outside them. Choose a
+reviewer independent of the map: labels taken from the map's own training labels, or from the source they came
+from, grade agreement with that source, not accuracy. A map can follow its training source closely where it is
+sure and share that source's errors, so its interval, its certified zone and the ranking of its errors by
+confidence can all look good against the source and not against an independent reference. No
 experiment here measured how often reviewers err. If you can bound it, for example from windows a second reviewer
 labelled again, pass the bounds:
 
@@ -664,6 +668,12 @@ record the class seen in a `reference_class` column, and set `wrong` to 1 where 
 | `class` | Strata by the map's own class: each class at least `--min-per-class` (default 50, or all its windows), the rest in proportion to its size (Olofsson et al. 2014) | Exact per class; whole map as `condition`; with `--per-class`, each class's user's accuracy exact, and the class areas and producer's accuracies exact together at 95% ([below](#sampling-by-map-class)) |
 | `audit` | `--per-class N` windows at random from each predicted class's confident zone (the top third of the map by default), in place of `--budget` | Exact hypergeometric per class, on that class's confident zone; no whole-map rate ([audit](#audit)) |
 | `profile` | Strata are profiles fixed from the map before any label (`--profile-by`, `--min-windows`), labels split equally | Exact per profile; whole map as `condition`; `certify` calls each profile good, bad or undecided ([below](#sampling-by-profile)) |
+
+**When the confidence design saves labels.** It puts labels where the model is unsure, which pays only when the
+model's confidence ranks its errors as the reviewer judges them. Against a reference the map was not trained on, it
+may not: the split then comes out near proportional, and the stratified interval, which pays for its strata, can be
+wider than a random sample's of the same size. Against an independent reference, use `--design random` unless a
+pilot sample there shows that the confidence separates the errors.
 
 With `--valid`, every design but `tiles` and `audit` also gets an interval valid at every sample size, for the whole
 map and, with `--per-class`, for each class ([below](#valid-interval)).
@@ -1091,7 +1101,8 @@ C]` fixes them in its sidecar and in its seed; `certify` then reads them and ref
   as Bonferroni on 744 of 771 cells. The target is tested at any budget, also where it expects fewer labels than the
   level cut asks of the other levels.
 - Like `estimate`, `certify` treats the labels as right: the zone's guarantee is about agreement with the reviewer's
-  labels.
+  labels. With a reviewer drawn from the map's own training labels, or from their source, that agreement says little
+  about accuracy ([sample and estimate](#sample-and-estimate)).
 - A labelled set that looks like the tool's review set (enriched for errors) is refused, and from 1.16.0 so is one
   drawn from the confident end of the map, whose mean suspicion percentile sits as far below 0.5: every zone would look
   cleaner than it is.
@@ -1393,6 +1404,11 @@ a sample.
   accuracies on the same points. It compares these maps, not the models or recipes that made them.
 - **Per class:** user's and producer's accuracy, and the class's share of the reference (its area, as a share).
 - **The error matrix** as estimated shares of the population, without intervals.
+
+The same reading serves a sample of your own map that mixes strata labelled in full (every unit of a small stratum,
+or units labelled earlier) with strata sampled at random: one row per labelled unit, each stratum with its size.
+No interval is given for a cell of the error matrix, such as the share of a map's class that the reference puts in
+another class.
 
 The input is a CSV with one row per point: its stratum, its reference label and the class each map gives it. The
 stratum sizes come either from a weight column (`--weight`, the stratum's size over its labels, as NLCD publishes it)

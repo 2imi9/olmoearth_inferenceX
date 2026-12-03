@@ -24,6 +24,9 @@ pip install "olmoearth-inferencex[geo]"    # Python 3.11 to 3.13; without [geo] 
 oe-inferencex demo                          # a real Dynamic World tile; needs no data
 ```
 
+Three names: `olmoearth-inferencex` on PyPI, the module `oe_inferencex` (with `oe_inferencex.__version__`), the
+command `oe-inferencex`.
+
 From an OlmoEarth model run with rslearn:
 
 - Set `output_probs: true` in the segmentation task and write to a float32 layer.
@@ -167,7 +170,9 @@ What is guaranteed
   time, except on at most δ of samples (10% by default). δ also counts the samples that certify nothing, so among
   those that certify a zone, more than δ can be wrong.
 - All guarantees hold when the settings (α, δ, the budget, the rule and level cut, `--classes`) were fixed before any
-  label was read. Intervals and certified zones assume the labels are right.
+  label was read. Intervals and certified zones assume the labels are right: they describe agreement with the
+  reviewer's labels. A reviewer whose labels come from the map's own training labels, or from their source, grades
+  agreement with that source, not accuracy.
 
 <details>
 <summary>The other guarantees, and what is checked</summary>
