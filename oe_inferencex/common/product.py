@@ -3,6 +3,7 @@ import os
 
 import numpy as np
 
+from oe_inferencex.common.inputs import _apply_mask, _input_parser_args
 from oe_inferencex.common.raster import _same_grid, read_raster
 
 PRODUCT_SIGNAL = "exported confidence band"
@@ -12,25 +13,29 @@ NO_RANGE_NOTE = ("the whole confidence band is read as confidence; if it also ho
                  "confidence")
 
 
-def _read_product(classes_path, conf_path, nodata, conf_range, command):
+def _read_product(classes_path, conf_path, nodata, conf_range, command, opts=None):
     """A published product's two layers: a class map of integer ids and a per-pixel confidence band on its grid,
     higher = more confident, as products such as LCMAP ship them (lcpri with lcpconf). Band values outside conf_range
     are not confidences and are left out as no-data: LCMAP writes provenance codes from 151 into lcpconf, and read raw
     they would rank above every confidence and head the certified zone (exp93). Without a range the package cannot tell
     codes from confidences. `nodata` applies to the class map; the band's no-data is its file's own tag (or NaN).
     Returns (classes with -1 outside the valid pixels, confidence with NaN there, valid, geo, n_classes, notes, info),
-    info holding how many classified pixels the range left out, since the population is then the rest."""
-    hard, valid_h, geo = read_raster(classes_path, nodata)
+    info holding how many classified pixels the range left out, since the population is then the rest. `opts` are the
+    input options (common.inputs): --band picks the class map's band, --confidence-band the band's, and --mask leaves
+    pixels out before anything is counted."""
+    opts = opts or {}
+    hard, valid_h, geo = read_raster(classes_path, nodata, band=opts.get("band"))
     if not os.path.exists(conf_path):
         raise SystemExit(f"{command}: the confidence band {conf_path} is not a file")
-    conf, valid_c, geo_c = read_raster(conf_path, None)
+    conf, valid_c, geo_c = read_raster(conf_path, None, band=opts.get("confidence_band"))
     if hard.ndim != 2 or conf.ndim != 2:
         raise SystemExit(f"{command}: with --confidence, the map is one band of class ids and the confidence one band; "
-                         f"got shapes {hard.shape} and {conf.shape}")
+                         f"got shapes {hard.shape} and {conf.shape}; pick one band of a multi-band file with --band "
+                         "or --confidence-band")
     if conf.shape != hard.shape:
         raise SystemExit(f"{command}: the confidence band has shape {conf.shape}; the class map is {hard.shape}")
     _same_grid(geo, geo_c, conf_path)
-    valid = valid_h & valid_c
+    valid = _apply_mask(valid_h & valid_c, hard.shape, geo, opts, command)
     h = hard[valid]
     if h.size and not np.array_equal(h, np.rint(h)):
         raise SystemExit(f"{command}: {classes_path} holds values that are not whole numbers; with --confidence it must "
@@ -84,3 +89,4 @@ def _product_parser_args(p):
                    help="the band's values that are confidences; values outside are left out as no-data, and every "
                         "statement is about the rest. Without it the package cannot tell codes from confidences "
                         "(LCMAP: 1 100, since lcpconf holds provenance codes from 151)")
+    _input_parser_args(p)

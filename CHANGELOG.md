@@ -2,7 +2,15 @@
 
 ## Unreleased
 
-Text only: no number, computation or default changed. From a user's notes on a kelp-mapping thesis that ran the tool
+**A map inside a larger file.** `assess`, `sample`, `plan` and `scale` (and the MCP server's `assess`, `sample` and
+`plan`) take `--band N`, `--score-max V`, `--confidence-band N`, `--mask RASTER` and `--mask-band N`: one band of a
+multi-band file, with its own no-data value; probabilities stored as integers from 0 to V; and a raster whose 0 or
+no-data pixels are left out. A sample's sidecar records them only when given; `certify`, `estimate --per-class` and
+`--also-accept` read the map again with them, and `sample --extend` refuses an extension that reads it differently; a sample drawn without them reads, and is checked, as before.
+`sample --seed-from-map`, `sample --other`, `plan --other` and `certificate` refuse them, since a certificate reads
+the map as it is stored. Usage says how to cut a store too large to read whole.
+
+The items below are text only: no number, computation or default changed. From a user's notes on a kelp-mapping thesis that ran the tool
 (sample --design random, sample --other, estimate, certify, weighted_auroc), checked against the code; the first four
 items below come from the user's second notes (2 December 2026). Numbers quoted from those notes are the user's, not
 recorded here.

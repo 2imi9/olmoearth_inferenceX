@@ -11,11 +11,12 @@ from oe_inferencex.review.assess import RULE_TEXT, _pool, _pool_valid, assess_cl
 from oe_inferencex.review.windows import _two_map_windows
 from oe_inferencex.common.condition import _condition_args, _condition_names, _read_condition
 from oe_inferencex.common.labels import _check_sidecar, _csv_rows, _rounding_tolerance
-from oe_inferencex.common.maps import _check_scores
+from oe_inferencex.common.inputs import (INPUT_FLAGS, INPUT_KEYS, _input_argv, _input_opts, _input_side, _read_scores,
+                                         _side_opts)
 from oe_inferencex.common.output import (_check_patch, _json_nodata, _nodata_arg, _num_arg, _refuse_overwriting_inputs,
                                          _same_file, _stamp, _where)
 from oe_inferencex.common.product import PRODUCT_SIGNAL, _product_args, _product_parser_args, _read_product
-from oe_inferencex.common.raster import _mask_hint, read_raster, window_coords
+from oe_inferencex.common.raster import _mask_hint, window_coords
 from oe_inferencex.common.wording import class_wording
 
 
@@ -109,8 +110,16 @@ def cmd_sample(args):
                      if ext and not _same_file(out_csv, ext) else [])
         _refuse_overwriting_inputs("sample", [out_csv, out_csv[:-4] + ".json" if out_csv.endswith(".csv") else
                                               out_csv + ".json"],
-                                   [getattr(args, k, None) for k in ("scores", "other", "confidence", "condition")]
+                                   [getattr(args, k, None) for k in ("scores", "other", "confidence", "condition", "mask")]
                                    + ext_files)
+    given = [INPUT_FLAGS[k] for k in INPUT_KEYS if getattr(args, k, None) is not None]
+    if given and getattr(args, "other", None):
+        raise SystemExit(f"sample: --other reads two class maps as they are stored, and {', '.join(given)} say how one "
+                         "map is read; write each map as a one-band class map first")
+    if given and getattr(args, "seed_from_map", False):
+        raise SystemExit(f"sample: --seed-from-map draws a sample for a certificate, and a certificate reads the map as "
+                         f"it is stored, without {', '.join(given)}; write the map (and its band) as one-band GeoTIFFs "
+                         "first, cut with the mask")
     if getattr(args, "design", None) != "profile" and (getattr(args, "profile_by", None) is not None
                                                        or getattr(args, "min_windows", None) is not None):
         raise SystemExit("sample: --profile-by and --min-windows belong to --design profile")
@@ -507,13 +516,13 @@ def _sample_map(args, conf_path, conf_range, cond_path=None):
     probability per window or None for a product, the condition layer pooled to windows or None, the product's notes,
     the product's population info or None). The audit design reads the same windows, classes and confidence."""
     prod_notes, prod_info = [], None
+    opts = _input_opts(args, "sample")
     if conf_path:
         hard, conf_px, valid, geo, n_classes, prod_notes, prod_info = _read_product(args.scores, conf_path, args.nodata,
-                                                                                    conf_range, "sample")
+                                                                                    conf_range, "sample", opts)
         shape = hard.shape
     else:
-        scores, valid, geo = read_raster(args.scores, args.nodata)
-        _check_scores(scores, valid, args.logits, args.scores)
+        scores, valid, geo = _read_scores(args.scores, args.nodata, args.logits, opts, "sample")
         shape = scores.shape[-2:]
     pooled = None
     if cond_path:
@@ -548,6 +557,7 @@ def _sidecar_map_fields(args, geo, grid, out, conf_path, conf_range, prod_info):
         side.update({"classes": _where(args.scores), "confidence": _where(conf_path),
                      "confidence_range": None if conf_range is None else [float(v) for v in conf_range],
                      "product_population": prod_info})
+    side.update(_input_side(_input_opts(args, "sample")))   # only the options given: an older sample's keys are unchanged
     side.update({"scores": _where(args.scores), "logits": args.logits, "patch": args.patch,
                  "nodata": _json_nodata(args.nodata),     # estimate --per-class and certify recompute the map with it
                  "grid": grid, "csv": os.path.abspath(args.out),
@@ -578,6 +588,7 @@ def _extend_command(args, seed_rule):
         cmd.append(_nodata_arg(args.nodata))
     if args.patch != 4:
         cmd += ["--patch", str(args.patch)]
+    cmd += _input_argv(_input_opts(args, "sample"))
     cmd += ["--design", "sequential"] + (["--seed-from-map"] if seed_rule is not None else ["--seed", str(args.seed)])
     # with --out, which sample requires: the command printed until 1.17.2 lacked it and was refused (the review)
     out = shlex.quote(args.out)
@@ -613,6 +624,7 @@ def _reading_text(side):
         flags.append("--logits")
     if side.get("nodata") is not None:
         flags.append(_nodata_arg(side["nodata"]))
+    flags += _input_argv(_side_opts(side))
     return " ".join(shlex.quote(f) for f in flags) or "no --confidence, --logits or --nodata"
 
 
@@ -645,7 +657,8 @@ def _sequential_to_extend(path, args):
         ("--logits", bool(args.logits), bool(side.get("logits", False))),
         ("--nodata", _json_nodata(args.nodata), side.get("nodata")),
         ("--confidence", None if not conf else _where(conf), side.get("confidence")),
-        ("--confidence-range", None if rng is None else [float(v) for v in rng], side.get("confidence_range")))
+        ("--confidence-range", None if rng is None else [float(v) for v in rng], side.get("confidence_range")),
+        *((INPUT_FLAGS[k], _input_side(_input_opts(args, "sample")).get(k), side.get(k)) for k in INPUT_KEYS))
               if now != then]
     if differ:
         raise SystemExit(f"sample --extend: {path} was drawn reading the map with {_reading_text(side)}; extend it "

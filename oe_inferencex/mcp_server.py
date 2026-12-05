@@ -430,7 +430,8 @@ _FLAGS = {"design", "condition", "condition-names", "confidence", "confidence-ra
           "delta", "rule", "budget", "seed", "labels", "reference", "threshold", "date-a", "date-b", "groups", "order",
           "budgets", "tile", "per-tile", "reviewer-false-alarm", "reviewer-miss", "other", "threshold", "windows",
           "differing", "width", "error-rate", "difference", "both-wrong", "coverage", "zone-error", "power",
-          "max-labels", "anchor", "extend", "target", "min-per-class", "seed-from-map", "level-cut"}
+          "max-labels", "anchor", "extend", "target", "min-per-class", "seed-from-map", "level-cut", "band", "score-max",
+          "confidence-band", "mask", "mask-band"}
 
 
 def _mcp_words(text):
@@ -506,6 +507,9 @@ def _reading_params(side):
         parts.append(f"nodata={side['nodata']}")
     if int(side.get("patch", 4)) != 4:
         parts.append(f"patch={int(side['patch'])}")
+    for key in ("band", "score_max", "confidence_band", "mask", "mask_band"):
+        if side.get(key) is not None:
+            parts.append(f"{key}={side[key]}")
     return "".join(p + ", " for p in parts)
 
 
@@ -603,8 +607,20 @@ CONFIDENCE_RANGE_PARAM = ("With confidence: [low, high], the band's values that 
                           "confidences (LCMAP: [1, 100], since lcpconf holds provenance codes from 151)")
 
 
-def _product_argv(confidence, confidence_range):
-    """The command-line options for a class map with its confidence band; the range is refused without the band."""
+BAND_PARAM = ("Read this band (counted from 1) of the map file and no other: the class band of a multi-band product, or "
+              "the one probability band of a binary map. Default: every band")
+SCORE_MAX_PARAM = ("The map stores probabilities as numbers from 0 to this value (255 for a byte map, 10000 for some "
+                   "products); they are divided by it before anything is read")
+CONFIDENCE_BAND_PARAM = "With confidence: read this band (counted from 1) of that file; it may be the map's own file"
+MASK_PARAM = ("A raster on the map's grid: pixels where it is 0 or no-data are left out as no-data, and every statement "
+              "is about the rest (a product's coverage band, a land mask). It may be the map's own file, with mask_band")
+MASK_BAND_PARAM = "With mask: the band of that file to read (needed when it has several)"
+
+
+def _product_argv(confidence, confidence_range, band=None, score_max=None, confidence_band=None, mask=None,
+                  mask_band=None):
+    """The command-line options for a class map with its confidence band, and for a map read from a file that holds
+    more than the map (one band, probabilities stored as integers, a mask); the range is refused without the band."""
     argv = []
     if confidence is not None:
         argv.append(f"--confidence={_input(confidence, 'confidence')}")
@@ -612,6 +628,13 @@ def _product_argv(confidence, confidence_range):
         if len(confidence_range) != 2:
             raise Refused(f"confidence_range needs two numbers, [low, high]; got {confidence_range}")
         argv += ["--confidence-range", *[_num(float(v)) for v in confidence_range]]
+    for flag, value in (("--band", band), ("--confidence-band", confidence_band), ("--mask-band", mask_band)):
+        if value is not None:
+            argv.append(f"{flag}={int(value)}")
+    if score_max is not None:
+        argv.append(f"--score-max={_num(float(score_max))}")
+    if mask is not None:
+        argv.append(f"--mask={_input(mask, 'mask')}")
     return argv
 
 
@@ -645,11 +668,16 @@ def assess(
                                                                "e.g. [\"0=clear\", \"1=cloudy\"]")] = None,
     confidence: Annotated[str | None, P(description=CONFIDENCE_PARAM)] = None,
     confidence_range: Annotated[list[float] | None, P(description=CONFIDENCE_RANGE_PARAM)] = None,
+    band: Annotated[int | None, P(description=BAND_PARAM)] = None,
+    score_max: Annotated[float | None, P(description=SCORE_MAX_PARAM)] = None,
+    confidence_band: Annotated[int | None, P(description=CONFIDENCE_BAND_PARAM)] = None,
+    mask: Annotated[str | None, P(description=MASK_PARAM)] = None,
+    mask_band: Annotated[int | None, P(description=MASK_BAND_PARAM)] = None,
 ) -> dict[str, Any]:
     scores = _input(scores, "scores")
     out = _abs(out_dir)
     argv = ["assess", scores, f"--out={out}", f"--patch={int(patch)}", f"--order={order}"]
-    argv += _product_argv(confidence, confidence_range)
+    argv += _product_argv(confidence, confidence_range, band, score_max, confidence_band, mask, mask_band)
     if logits:
         argv.append("--logits")
     _opt(argv, "--nodata", None if nodata is None else float(nodata))
@@ -958,6 +986,11 @@ def sample(
                                                      "probability map when omitted)")] = None,
     confidence: Annotated[str | None, P(description=CONFIDENCE_PARAM)] = None,
     confidence_range: Annotated[list[float] | None, P(description=CONFIDENCE_RANGE_PARAM)] = None,
+    band: Annotated[int | None, P(description=BAND_PARAM)] = None,
+    score_max: Annotated[float | None, P(description=SCORE_MAX_PARAM)] = None,
+    confidence_band: Annotated[int | None, P(description=CONFIDENCE_BAND_PARAM)] = None,
+    mask: Annotated[str | None, P(description=MASK_PARAM)] = None,
+    mask_band: Annotated[int | None, P(description=MASK_BAND_PARAM)] = None,
 ) -> dict[str, Any]:
     scores = _input(scores, "scores")
     out = _abs(out_dir)
@@ -985,7 +1018,7 @@ def sample(
         argv.append(f"--level-cut={level_cut}")
     if extend is not None:
         argv.append(f"--extend={_input(extend, 'extend')}")
-    argv += _product_argv(confidence, confidence_range)
+    argv += _product_argv(confidence, confidence_range, band, score_max, confidence_band, mask, mask_band)
     if logits:
         argv.append("--logits")
     _opt(argv, "--nodata", None if nodata is None else float(nodata))
@@ -1673,6 +1706,11 @@ def plan(
     threshold: Annotated[float | None, P(description="With other: cut-off of a 2-D continuous map")] = None,
     confidence: Annotated[str | None, P(description=CONFIDENCE_PARAM)] = None,
     confidence_range: Annotated[list[float] | None, P(description=CONFIDENCE_RANGE_PARAM)] = None,
+    band: Annotated[int | None, P(description=BAND_PARAM)] = None,
+    score_max: Annotated[float | None, P(description=SCORE_MAX_PARAM)] = None,
+    confidence_band: Annotated[int | None, P(description=CONFIDENCE_BAND_PARAM)] = None,
+    mask: Annotated[str | None, P(description=MASK_PARAM)] = None,
+    mask_band: Annotated[int | None, P(description=MASK_BAND_PARAM)] = None,
     out_dir: Annotated[str | None, P(description="Directory to write plan.json into (default: none written)")] = None,
 ) -> dict[str, Any]:
     import tempfile
@@ -1693,7 +1731,7 @@ def plan(
         argv.append("--two-class")
     if logits:
         argv.append("--logits")
-    argv += _product_argv(confidence, confidence_range)
+    argv += _product_argv(confidence, confidence_range, band, score_max, confidence_band, mask, mask_band)
     with tempfile.TemporaryDirectory() as tmp:
         out = os.path.join(_abs(out_dir), "plan.json") if out_dir is not None else os.path.join(tmp, "plan.json")
         if out_dir is not None:
@@ -1721,7 +1759,15 @@ def plan(
            "for certify can fall at the budgets at which a smaller zone becomes testable, until more labels restore "
            "it.")
     z = plans.get("zone") or {}
-    if (z.get("bonferroni") or {}).get("labels") is not None and (z.get("prefix_even") or {}).get("labels") is None:
+    read_as = [k for k, v in (("band", band), ("score_max", score_max), ("confidence_band", confidence_band),
+                              ("mask", mask), ("mask_band", mask_band)) if v is not None]
+    if (z.get("bonferroni") or {}).get("labels") is not None and (z.get("prefix_even") or {}).get("labels") is None \
+            and read_as:
+        nxt += (" For the zone, only the Bonferroni rule reaches the probability at the budget planned, and that rule "
+                "is fixed with seed_from_map=true, which reads the map as it is stored: write the map as "
+                f"{', '.join(read_as)} read it into a one-band GeoTIFF first, then draw from it with seed_from_map=true, "
+                "alpha and rule=\"bonferroni\".")
+    elif (z.get("bonferroni") or {}).get("labels") is not None and (z.get("prefix_even") or {}).get("labels") is None:
         # as the command line's run line (the review of 1.17.2): the default prefix rule did not reach the
         # probability, so the Bonferroni budget holds only with that rule fixed before labelling
         nxt += (" For the zone, only the Bonferroni rule reaches the probability at the budget planned: draw that "

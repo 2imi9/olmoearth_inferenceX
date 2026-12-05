@@ -5,7 +5,8 @@ import numpy as np
 
 from oe_inferencex.review.assess import _pooled_argmax, assess_classmap, assess_prediction
 from oe_inferencex.common.labels import _rounding_tolerance
-from oe_inferencex.common.maps import _check_scores, decisions
+from oe_inferencex.common.inputs import _read_scores, _side_opts
+from oe_inferencex.common.maps import decisions
 from oe_inferencex.common.output import _readable_path
 from oe_inferencex.common.product import PRODUCT_SIGNAL, _read_product
 from oe_inferencex.common.raster import _mask_hint, _same_grid, pool_valid, read_raster
@@ -125,21 +126,24 @@ def _map_windows(side, scores_override, nodata, command, rows=None, idx=None, co
         # NaN is not equal to itself, so a sample drawn with --nodata nan was refused with "--nodata nan differs from
         # the nan the sample was drawn with" (2026-10-06)
         raise SystemExit(f"{command}: --nodata {nodata:g} differs from the {recorded:g} the sample was drawn with")
+    opts = _side_opts(side)                                   # --band, --score-max, --mask as the sample was drawn
+    if opts.get("mask") and not _readable_path(opts["mask"]):
+        raise SystemExit(f"{command}: the mask the sample was drawn with is needed again ({opts['mask']} not found); "
+                         "put it back at that path, which the sample's .json records, and run this again")
     if side.get("confidence"):                                  # a class map with its confidence band
         conf_path = confidence_override or side["confidence"]
         if not _readable_path(conf_path):
             raise SystemExit(f"{command}: the map's confidence band is needed again ({conf_path} not found); pass "
                              "--confidence with the band `sample` was run on")
         hard, conf_px, valid, _, n_classes, _, _ = _read_product(path, conf_path, nodata, side.get("confidence_range"),
-                                                                 command)
+                                                                 command, opts)
         try:
             out = assess_classmap(hard, conf_px, n_classes, patch=int(side.get("patch", 4)), nodata_mask=~valid,
                                   signal=PRODUCT_SIGNAL)
         except ValueError as exc:
             raise SystemExit(f"{command}: {exc}") from None
     else:
-        scores, valid, _ = read_raster(path, nodata)
-        _check_scores(scores, valid, bool(side.get("logits", False)), path)
+        scores, valid, _ = _read_scores(path, nodata, bool(side.get("logits", False)), opts, command)
         try:                                                  # a named refusal, as on the product branch (2026-10-06)
             out = assess_prediction(scores, is_logit=bool(side.get("logits", False)), patch=int(side.get("patch", 4)),
                                     nodata_mask=~valid)

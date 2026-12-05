@@ -174,6 +174,32 @@ points to a band that has moved). `--nodata` applies to the class map; the band'
 300 random labels rarely certify a zone at a useful alpha (exp93: none on 87% of draws at half the error rate); a
 larger sample, its budget chosen before any labelling, or `estimate` alone, may be the useful step.
 
+**A map inside a larger file.** Some products keep several layers in one file, store probabilities as integers, or
+mark no-data in another band. `assess`, `sample`, `plan` and `scale` take five options for this. A sample's sidecar
+records them, `certify`, `estimate --per-class` and `--also-accept` read the map again with them, and `sample --extend`
+refuses an extension that reads the map differently:
+
+- `--band N` reads band N of the map file alone (counted from 1): the class band of a multi-band product, or the one
+  probability band of a binary map. The file's no-data value then applies to that band alone, as it would to the band
+  written to a file of its own: in a byte file tagged no-data 0, a probability stored as 0 is left out. Pass
+  `--nodata` with a value the band never holds, such as `--nodata -1`, to keep those pixels.
+- `--score-max V` divides the stored values by V, for probabilities kept as integers from 0 to V (255 for a byte map).
+  Without it such a map is refused, since its values run above 1.
+- `--confidence-band N` reads band N of the `--confidence` file, which may be the map's own file.
+- `--mask RASTER` leaves out the pixels where that raster is 0 or no-data, and every statement is about the rest.
+  `--mask-band N` picks its band; it may be the map's own file. The sidecar records where the mask is; if it moves,
+  put it back there before `certify` or `estimate --per-class`.
+
+```bash
+# band 1 holds a change probability stored as 0 to 255; band 2 is 0 where the product has no data
+oe-inferencex sample change.tif --band 1 --score-max 255 --mask change.tif --mask-band 2 --budget 300 --out to_label.csv
+```
+
+A certificate reads the map as it is stored, so `sample --seed-from-map` and `--other` refuse these options: write the
+map, its band and the mask as one-band GeoTIFFs first. The package reads a band whole into memory, so cut a store that
+covers a continent (a Zarr array, a large mosaic) to the area first, with `gdal_translate -projwin` or, for a
+multidimensional store, `gdalmdimtranslate -subset`, and pass the GeoTIFF.
+
 The package works on square windows of `--patch` pixels (default 4). A window's confidence is the mean over its valid
 pixels of each pixel's confidence, and its class the majority class of its pixels; a window less than half valid is
 left out. A pixel's confidence is its top class probability for class probabilities, the gap between its two highest
