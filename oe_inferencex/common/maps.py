@@ -34,7 +34,8 @@ def _check_scores(scores, valid, is_logit, path):
             f"published products ship them, pass the band with --confidence BAND (and --confidence-range LOW HIGH "
             f"when the band also holds codes). A regression output (a height, a depth, an index) is none of these: "
             f"it has no margin, so no review set or error rate is read from it; compare cuts one into classes at "
-            f"--threshold.")
+            f"--threshold. Probabilities stored as integers from 0 to V (255 for a byte map) are read with "
+            f"--score-max V.")
     if scores.ndim == 3:
         return
     integral = np.array_equal(v, np.rint(v))

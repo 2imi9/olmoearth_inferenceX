@@ -566,6 +566,11 @@ def build(zone_path, out_dir, date, scores=None, confidence=None):
                          "`sample --seed-from-map --alpha A`, whose seed anyone holding the map can derive again from the "
                          "map, the draw's settings and certify's alpha, delta and rule, so that it shows they were all "
                          "fixed before the labels. Draw a new sample with it")
+    from oe_inferencex.common.inputs import INPUT_FLAGS, INPUT_KEYS
+    given = [INPUT_FLAGS[k] for k in INPUT_KEYS if side.get(k) is not None]
+    if given:       # sample refuses --seed-from-map with them; a sidecar edited by hand is refused here
+        raise ValueError(f"{csv_path} was drawn reading the map with {', '.join(given)}, and a certificate reads the map "
+                         "as it is stored; write the map as a one-band GeoTIFF first and draw the sample on it")
     cond = None if _by_class(side) else side.get("condition")
     # verify opens a certificate's rasters as plain local files, alone: a GDAL virtual path, or a raster whose mask or
     # no-data value lives in a file beside it (a .msk, an .aux.xml), was certified and then failed verify from the

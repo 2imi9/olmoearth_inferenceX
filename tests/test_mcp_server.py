@@ -671,6 +671,28 @@ def test_a_product_class_map_with_its_confidence_band(tmp_path):
     assert "(random design)" in out["conclusion"]
 
 
+@needs_mcp
+def test_a_map_inside_a_larger_file(tmp_path):
+    """assess, sample and plan take band, score_max and mask, as the command line takes --band, --score-max and
+    --mask; a refusal names the parameters, not the options."""
+    rng = np.random.default_rng(1)
+    p = rng.uniform(0, 1, (32, 32))
+    cover = np.ones((32, 32))
+    cover[:, :8] = 0
+    np.save(tmp_path / "stack.npy", np.stack([np.rint(p * 255), cover]))
+    stack = str(tmp_path / "stack.npy")
+    out = _ok("assess", scores=stack, out_dir=str(tmp_path / "a"), band=1, score_max=255, mask=stack, mask_band=2)
+    assert out["summary"]["n_windows"] == 64 - 16
+    _ok("sample", scores=stack, out_dir=str(tmp_path / "s"), budget=20, design="random", band=1, score_max=255,
+        mask=stack, mask_band=2)
+    side = json.load(open(tmp_path / "s" / "to_label.json"))
+    assert side["band"] == 1 and side["score_max"] == 255 and side["mask_band"] == 2 and side["n_population"] == 48
+    out = _ok("plan", scores=stack, width=0.2, band=1, score_max=255, mask=stack, mask_band=2)
+    assert out["summary"]
+    text = _refused("assess", scores=stack, out_dir=str(tmp_path / "b"), band=1, score_max=255, mask_band=2)
+    assert "mask_band picks a band" in text and "--" not in text
+
+
 @needs_map
 def test_decide_answers_from_the_results_and_refuses_what_they_cannot_say(qs):
     """decide on the quick start's estimate and zone gives the answers their numbers imply; on a comparison made
