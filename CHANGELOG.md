@@ -1,19 +1,20 @@
 # Changelog
 
-## Unreleased
+## 1.21.0 (2026-12-09)
 
 **A map inside a larger file.** `assess`, `sample`, `plan` and `scale` (and the MCP server's `assess`, `sample` and
 `plan`) take `--band N`, `--score-max V`, `--confidence-band N`, `--mask RASTER` and `--mask-band N`: one band of a
 multi-band file, with its own no-data value; probabilities stored as integers from 0 to V; and a raster whose 0 or
 no-data pixels are left out. A sample's sidecar records them only when given; `certify`, `estimate --per-class` and
-`--also-accept` read the map again with them, and `sample --extend` refuses an extension that reads it differently; a sample drawn without them reads, and is checked, as before.
-`sample --seed-from-map`, `sample --other`, `plan --other` and `certificate` refuse them, since a certificate reads
-the map as it is stored. Usage says how to cut a store too large to read whole.
+`--also-accept` read the map again with them, and `sample --extend` refuses an extension that reads it differently; a
+sample drawn without them reads, and is checked, as before. `sample --seed-from-map`, `sample --other`, `plan --other`
+and `certificate` refuse them, since a certificate reads the map as it is stored. Usage says how to cut a store too
+large to read whole.
 
-The items below are text only: no number, computation or default changed. From a user's notes on a kelp-mapping thesis that ran the tool
-(sample --design random, sample --other, estimate, certify, weighted_auroc), checked against the code; the first four
-items below come from the user's second notes (2 December 2026). Numbers quoted from those notes are the user's, not
-recorded here.
+The items below are text only: no number, computation or default changed. From a user's notes on a kelp-mapping
+thesis that ran the tool (sample --design random, sample --other, estimate, certify, weighted_auroc), checked against
+the code; the first four items below come from the user's second notes (2 December 2026). Numbers quoted from those
+notes are the user's, not recorded here.
 
 - **A reviewer made from the training labels.** README's guarantees, Usage's `estimate` and `certify` text, the skill
   and the MCP server's `estimate` and `certify` limits now say that a reviewer whose labels come from the map's own
@@ -42,8 +43,7 @@ recorded here.
   not measured).
 - **Which of two maps: the labels do not grade a confidence.** Usage now says that the labels of a `sample --other`
   sample are all on windows where the maps differ, none where they agree, so they cannot grade either map's
-  confidence, and points to a
-  random sample with `certify`, or a sample by confidence band.
+  confidence, and points to a random sample with `certify`, or a sample by confidence band.
 - **One map in several rasters.** A run across UTM zones comes as one raster per CRS. Usage now gives the route to one
   error rate for the whole map: a random sample of each raster, each with its own seed so the strata are drawn
   independently, the rasters as strata of known size (each sidecar's `n_population`), and `grade`.
@@ -53,6 +53,10 @@ recorded here.
   help said the first map is the one the strata were drawn from; what the code uses it for is `--pure`. A which-map
   result's `verdict_note` was the sign test's note also where the interval decided; it now names the rule used
   (estimate and the MCP server printed it only under the sign test, and still do).
+
+Also text only, not from those notes: README now says that the research record checks `--valid`'s error-rate interval
+and the per-profile verdicts on fully labelled real maps (exp120: linear-probe maps and one Dynamic World tile), not
+yet `--valid`'s per-class intervals, and its credits date the Sentinel imagery 2017 to 2024.
 
 ## 1.20.4 (2026-11-09)
 
