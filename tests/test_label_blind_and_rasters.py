@@ -1,4 +1,4 @@
-"""The text fixes after a thesis user's notes (Unreleased): labelling blind, a map in several rasters, what the
+"""The text fixes after a thesis user's notes (1.21.0): labelling blind, a map in several rasters, what the
 which-map labels cannot grade, and the smaller wording. No number or computation is tested as changed; the stratum
 order the docs now describe is checked against the draw itself."""
 import csv

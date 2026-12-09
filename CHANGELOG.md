@@ -5,11 +5,12 @@
 **A map inside a larger file.** `assess`, `sample`, `plan` and `scale` (and the MCP server's `assess`, `sample` and
 `plan`) take `--band N`, `--score-max V`, `--confidence-band N`, `--mask RASTER` and `--mask-band N`: one band of a
 multi-band file, with its own no-data value; probabilities stored as integers from 0 to V; and a raster whose 0 or
-no-data pixels are left out. A sample's sidecar records them only when given; `certify`, `estimate --per-class` and
-`--also-accept` read the map again with them, and `sample --extend` refuses an extension that reads it differently; a
-sample drawn without them reads, and is checked, as before. `sample --seed-from-map`, `sample --other`, `plan --other`
-and `certificate` refuse them, since a certificate reads the map as it is stored. Usage says how to cut a store too
-large to read whole.
+no-data pixels are left out. A sample's sidecar records them only when given, and `assess` and `scale` record them in
+their JSON's `inputs`; `certify`, `estimate --per-class` and `--also-accept` read the map again with them, and
+`sample --extend` refuses an extension that reads it differently; a sample drawn without them reads, and is checked,
+as before. No output may be written over the mask. `sample --seed-from-map` and `certificate` refuse them, since a
+certificate reads the map as it is stored; so do `sample --other` and `plan --other`, which read two class maps as
+they are stored, and `plan --windows`, which reads no map. Usage says how to cut a store too large to read whole.
 
 The items below are text only: no number, computation or default changed. From a user's notes on a kelp-mapping
 thesis that ran the tool (sample --design random, sample --other, estimate, certify, weighted_auroc), checked against
@@ -31,16 +32,16 @@ notes are the user's, not recorded here.
   strata labelled in full with strata sampled at random, and that it gives no interval for a cell of the error matrix.
 - **Three names.** README now lists the PyPI name `olmoearth-inferencex`, the module `oe_inferencex` and the command
   `oe-inferencex`.
-- **Labelling blind.** Usage's first sample and its `certify` section, and the MCP server's limits for `sample`, said
-  to hide `map_class` only. A sample's CSV also carries `confidence`, `stratum` and `condition`, and the stratified
-  designs write the rows stratum by stratum, so a reviewer labelling in the CSV's order could see how sure the map was,
-  the window's input condition or its map class. They now say to hide those columns too, show the windows in a
-  shuffled copy and copy each label back to its row by `index`, never by position; a sequential sample, already in
-  random order, is labelled from the top row down as before. The per-class audit's printed line, sidecar and Usage
-  example now say to hide `confidence` too (its rows are already in random order). For `sample --other`, Usage now
-  says that its rows already come in random order, and that with two classes a reviewer who knows the design knows
-  each window holds one map's claim of each class (agreement windows mixed in, kept out of `estimate`'s file, hide it;
-  not measured).
+- **Labelling blind.** Usage's first sample and its paragraph on `certify` under `sample and estimate`, and the MCP
+  server's limits for `sample`, said to hide `map_class` only. A sample's CSV also carries `confidence`, `stratum` and
+  `condition`, and the stratified designs write the rows stratum by stratum, so a reviewer labelling in the CSV's
+  order could see how sure the map was, the window's input condition or its map class. They now say to hide those
+  columns too, show the windows in a shuffled copy and copy each label back to its row by `index`, never by position;
+  a sequential sample, already in random order, is labelled from the top row down as before. The per-class audit's
+  printed line, sidecar and Usage example now say to hide `confidence` too (its rows are already in random order).
+  For `sample --other`, Usage now says that its rows already come in random order, and that with two classes a
+  reviewer who knows the design knows each window holds one map's claim of each class (agreement windows mixed in,
+  kept out of `estimate`'s file, hide it; not measured).
 - **Which of two maps: the labels do not grade a confidence.** Usage now says that the labels of a `sample --other`
   sample are all on windows where the maps differ, none where they agree, so they cannot grade either map's
   confidence, and points to a random sample with `certify`, or a sample by confidence band.
@@ -48,7 +49,7 @@ notes are the user's, not recorded here.
   error rate for the whole map: a random sample of each raster, each with its own seed so the strata are drawn
   independently, the rasters as strata of known size (each sidecar's `n_population`), and `grade`.
 - **Smaller.** Usage now says a map on another grid is refused for its pixel size too, not only its CRS or origin, and
-  is never resampled. README's limit "check it with a few labels" now names the routes. Usage's API table and
+  is never resampled. README's limit "check it with a few labels" now names the routes. Usage's module table and
   `weighted_auroc`'s docstring say the design-weighted metrics are point values with no interval. `grade`'s `--map`
   help said the first map is the one the strata were drawn from; what the code uses it for is `--pure`. A which-map
   result's `verdict_note` was the sign test's note also where the interval decided; it now names the rule used
@@ -56,7 +57,9 @@ notes are the user's, not recorded here.
 
 Also text only, not from those notes: README now says that the research record checks `--valid`'s error-rate interval
 and the per-profile verdicts on fully labelled real maps (exp120: linear-probe maps and one Dynamic World tile), not
-yet `--valid`'s per-class intervals, and its credits date the Sentinel imagery 2017 to 2024.
+yet `--valid`'s per-class intervals, and its credits date the Sentinel imagery 2017 to 2024. `stratified.ratio`'s
+`box=` keyword, deprecated in 1.20.0 and due to be removed in this release, is kept for one more release: its
+warning and docstring now say it will be removed in 1.22.0.
 
 ## 1.20.4 (2026-11-09)
 
