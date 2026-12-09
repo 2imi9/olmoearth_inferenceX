@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+**`stratified.ratio` no longer takes `box=`.** The keyword, from 1.19.0 and deprecated since 1.20.0, was kept one
+more release in 1.21.0 and is now removed: `method="box"` (the default) is the old `box=True` and `method=None` the
+old `box=False`. Passing `box=` raises `TypeError`. No command used it.
+
 ## 1.21.0 (2026-12-09)
 
 **A map inside a larger file.** `assess`, `sample`, `plan` and `scale` (and the MCP server's `assess`, `sample` and
