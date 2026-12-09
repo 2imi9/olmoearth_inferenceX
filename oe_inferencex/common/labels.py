@@ -19,7 +19,8 @@ def _sample_map_inputs(sample_path, *overrides):
     except (OSError, ValueError):
         return [o for o in overrides if o]
     cond = side.get("condition") if isinstance(side.get("condition"), dict) else {}
-    named = [side.get(k) for k in ("scores", "classes", "confidence", "map_a", "map_b")] + [cond.get("source")]
+    # the mask a sample was drawn with (--mask) is read again too, so nothing may be written over it
+    named = [side.get(k) for k in ("scores", "classes", "confidence", "map_a", "map_b", "mask")] + [cond.get("source")]
     prof = side.get("profile") if isinstance(side.get("profile"), dict) else {}
     named += [f.get("source") for f in prof.get("fields") or [] if isinstance(f, dict)]     # a profile sample's layer
     return [p for p in named + list(overrides) if isinstance(p, str) and p]

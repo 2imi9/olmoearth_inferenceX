@@ -4,7 +4,7 @@ import json
 import numpy as np
 
 from oe_inferencex.review.assess import summary
-from oe_inferencex.common.maps import _check_scores
+from oe_inferencex.common.inputs import _input_opts, _input_parser_args, _input_side, _read_scores
 from oe_inferencex.common.output import _check_out_file, _pct, _refuse_overwriting_inputs, _stamp, _where
 from oe_inferencex.common.product import _product_args, _read_product
 from oe_inferencex.common.raster import _same_grid, read_raster
@@ -34,14 +34,14 @@ def cmd_scale(args):
     (oe_inferencex.scale)."""
     from oe_inferencex.scale import scale_profile
     conf_path, conf_range = _product_args(args, "scale")
+    opts = _input_opts(args, "scale")
     prod_notes = []
     if conf_path:
         hard, conf_px, valid, geo, n_classes, prod_notes, _ = _read_product(args.scores, conf_path, args.nodata,
-                                                                             conf_range, "scale")
+                                                                             conf_range, "scale", opts)
         shape = hard.shape
     else:
-        scores, valid, geo = read_raster(args.scores, args.nodata)
-        _check_scores(scores, valid, args.logits, args.scores)
+        scores, valid, geo = _read_scores(args.scores, args.nodata, args.logits, opts, "scale")
         shape = scores.shape[-2:]
     reference = None
     if args.reference:
@@ -52,7 +52,7 @@ def cmd_scale(args):
         reference = np.where(rvalid, np.rint(np.where(rvalid, ref, 0)), -1).astype(int)
     if args.out:
         _check_out_file(args.out, "scale")
-        _refuse_overwriting_inputs("scale", [args.out], [args.scores, args.reference, conf_path])
+        _refuse_overwriting_inputs("scale", [args.out], [args.scores, args.reference, conf_path, opts.get("mask")])
     try:
         if conf_path:
             res = scale_profile(hard=hard, confidence=conf_px, n_classes=n_classes, patches=args.patches,
@@ -67,7 +67,7 @@ def cmd_scale(args):
     res["inputs"] = {"scores": _where(args.scores), "logits": args.logits,
                      "confidence": _where(conf_path) if conf_path else None,
                      "confidence_range": None if conf_range is None else [float(v) for v in conf_range],
-                     "reference": _where(args.reference) if args.reference else None}
+                     "reference": _where(args.reference) if args.reference else None, **_input_side(opts)}
     graded = args.reference is not None
     nan_none = lambda x: None if x is None or x != x else x          # an undefined rate prints as undefined
     lines = ["window size: windows, windows bordering another class, median confidence"
@@ -139,6 +139,7 @@ def add_scale_parser(sub):
                     help="with a product's class map: its per-pixel confidence band on the map's grid")
     sc.add_argument("--confidence-range", type=float, nargs=2, default=None, metavar=("LOW", "HIGH"),
                     help="with --confidence: the band values that are confidences; others are left out")
+    _input_parser_args(sc)
     sc.add_argument("--reference", default=None,
                     help="optional integer class raster on the map's grid: adds each size's error rate and per-class "
                          "accuracy, a census of the reference, not a sample")

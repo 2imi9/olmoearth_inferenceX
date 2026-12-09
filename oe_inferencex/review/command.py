@@ -8,7 +8,8 @@ import numpy as np
 from oe_inferencex.review.assess import assess_classmap, assess_prediction, pool_condition, summary
 from oe_inferencex.review.explain import explain_review_set
 from oe_inferencex.common.condition import _condition_args, _read_condition
-from oe_inferencex.common.maps import PROB_TOLERANCE, _check_scores, decisions
+from oe_inferencex.common.inputs import _input_opts, _input_side, _read_scores
+from oe_inferencex.common.maps import PROB_TOLERANCE, decisions
 from oe_inferencex.common.output import (_check_out_dir, _check_out_file, _check_patch, _nodata_arg, _pct,
                                          _refuse_overwriting_inputs, _stamp, _where)
 from oe_inferencex.common.product import PRODUCT_SIGNAL, _product_args, _product_parser_args, _read_product
@@ -25,14 +26,14 @@ def cmd_assess(args):
     _check_patch(args.patch, "assess")
     _check_out_dir(args.out, "assess")
     conf_path, conf_range = _product_args(args, "assess")
+    opts = _input_opts(args, "assess")
     prod_notes = []
     if conf_path:
         hard, conf_px, valid, geo, n_classes, prod_notes, _ = _read_product(args.scores, conf_path, args.nodata,
-                                                                             conf_range, "assess")
+                                                                             conf_range, "assess", opts)
         shape = hard.shape
     else:
-        scores, valid, geo = read_raster(args.scores, args.nodata)
-        _check_scores(scores, valid, args.logits, args.scores)
+        scores, valid, geo = _read_scores(args.scores, args.nodata, args.logits, opts, "assess")
         shape = scores.shape[-2:]
     reference = None
     grid = geo              # the grid the inputs are checked against: the first one that carries one
@@ -53,7 +54,7 @@ def cmd_assess(args):
                    + (["condition" + ext] if cond_path else [])
                    + [f"review_set_{_budget_tag(b)}pct{s}.csv" for b in args.budgets
                       for s in ([""] + (["_by_condition"] if cond_path else []))]],
-        [args.scores, args.reference, cond_path, conf_path])
+        [args.scores, args.reference, cond_path, conf_path, opts.get("mask")])
     layer = None if cond_path is None else _read_condition(cond_path, shape, grid, "assess")
     try:
         if conf_path:
@@ -68,7 +69,8 @@ def cmd_assess(args):
         raise SystemExit(f"assess: {exc}") from None
     os.makedirs(args.out, exist_ok=True)
     s = summary(out)
-    s["inputs"] = {"scores": _where(args.scores), "logits": args.logits, "reference": _where(args.reference) if args.reference else None}
+    s["inputs"] = {"scores": _where(args.scores), "logits": args.logits, "reference": _where(args.reference) if args.reference else None,
+                   **_input_side(opts)}
     if conf_path:   # "scores" keeps naming the first argument, here the class map
         s["inputs"].update({"classes": _where(args.scores), "confidence": _where(conf_path),
                             "confidence_range": None if conf_range is None else [float(v) for v in conf_range]})

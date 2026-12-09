@@ -6,27 +6,27 @@ import numpy as np
 
 from oe_inferencex.review.assess import assess_classmap, assess_prediction
 from oe_inferencex.review.windows import _two_map_windows
-from oe_inferencex.common.maps import _check_scores
+from oe_inferencex.common.inputs import INPUT_FLAGS, INPUT_KEYS, _input_argv, _input_opts, _read_scores
 from oe_inferencex.common.output import (_check_out_file, _check_patch, _nodata_arg, _num_arg, _refuse_overwriting_inputs,
                                          _stamp)
 from oe_inferencex.common.product import PRODUCT_SIGNAL, _product_args, _product_parser_args, _read_product
-from oe_inferencex.common.raster import read_raster
 
 
 def _plan_windows(args):
     """The valid windows of one map, counted as `sample` counts them (the same reader, patch and no-data rule)."""
     _check_patch(args.patch, "plan")
     conf_path, conf_range = _product_args(args, "plan")
+    opts = _input_opts(args, "plan")
     if conf_path:
-        hard, conf_px, valid, _, n_classes, notes, _ = _read_product(args.scores, conf_path, args.nodata, conf_range, "plan")
+        hard, conf_px, valid, _, n_classes, notes, _ = _read_product(args.scores, conf_path, args.nodata, conf_range,
+                                                                     "plan", opts)
         try:
             out = assess_classmap(hard, conf_px, n_classes, patch=args.patch, nodata_mask=~valid, signal=PRODUCT_SIGNAL)
         except ValueError as exc:
             raise SystemExit(f"plan: {exc}") from None
     else:
         notes = []
-        scores, valid, _ = read_raster(args.scores, args.nodata)
-        _check_scores(scores, valid, args.logits, args.scores)
+        scores, valid, _ = _read_scores(args.scores, args.nodata, args.logits, opts, "plan")
         try:
             out = assess_prediction(scores, is_logit=args.logits, patch=args.patch, nodata_mask=~valid)
         except ValueError as exc:
@@ -74,6 +74,8 @@ def _sample_command(args, budget, other):
         cmd += ["--confidence", args.confidence]
     if getattr(args, "confidence_range", None):
         cmd += ["--confidence-range", *[_num_arg(v) for v in args.confidence_range]]
+    if not other:
+        cmd += _input_argv({k: getattr(args, k, None) for k in INPUT_KEYS})
     return " ".join(shlex.quote(c) for c in cmd)
 
 
@@ -164,6 +166,11 @@ def cmd_plan(args):
     if args.other is not None and (getattr(args, "confidence", None) or getattr(args, "confidence_range", None)):
         raise SystemExit("plan: --other plans the labels among the windows where two class maps differ, which needs no "
                          "confidence; leave out --confidence")
+    given = [INPUT_FLAGS[k] for k in INPUT_KEYS if getattr(args, k, None) is not None]
+    if given and (args.scores is None or args.other is not None):
+        raise SystemExit(f"plan: {', '.join(given)} say how one map is read from its file, which "
+                         + ("--windows does not read" if args.scores is None else
+                            "--other does not take: write each map as a one-band class map first"))
     if args.max_labels is not None and args.max_labels < 1:
         raise SystemExit(f"plan: --max-labels must be at least 1, got {args.max_labels}")
     if args.scores is not None and args.patch is None:
@@ -174,7 +181,8 @@ def cmd_plan(args):
         if os.path.isdir(out_path):
             raise SystemExit(f"plan: --out {out_path} is a directory; name the JSON to write, for example "
                              f"{os.path.join(out_path, 'plan.json')}")
-        _refuse_overwriting_inputs("plan", [out_path], [x for x in (args.scores, args.other, getattr(args, "confidence", None)) if x])
+        _refuse_overwriting_inputs("plan", [out_path], [x for x in (args.scores, args.other, getattr(args, "confidence", None),
+                                                                    getattr(args, "mask", None)) if x])
     notes, results, runs = [], {}, []
     top_asked = plan.MAX_LABELS if args.max_labels is None else args.max_labels
     power = 0.9 if args.power is None else args.power
@@ -315,7 +323,16 @@ def cmd_plan(args):
                 if ev["drawn"] != "without replacement":
                     notes.append(f"The prefix rule's simulation drew its labels {ev['drawn']}; the bound is "
                                  "subtracted from each budget's lower end")
-                if b["labels"] is not None or ev["labels"] is not None:
+                given = [INPUT_FLAGS[k] for k in INPUT_KEYS if getattr(args, k, None) is not None]
+                if ev["labels"] is None and b["labels"] is not None and given:
+                    # the Bonferroni rule is fixed with --seed-from-map, which reads the map as it is stored and so
+                    # refuses these options: no run line sample would refuse
+                    notes.append(f"Only the Bonferroni rule reaches the probability, at {_labels(b['labels'])}, and it "
+                                 "is fixed before labelling with --seed-from-map, which reads the map as it is stored: "
+                                 f"write the map as {', '.join(given)} read it into a one-band GeoTIFF, then draw "
+                                 f"{b['labels']} windows from it with --seed-from-map --alpha {args.alpha!r} --rule "
+                                 "bonferroni" + ("" if args.delta is None else f" --delta {args.delta!r}"))
+                elif b["labels"] is not None or ev["labels"] is not None:
                     cmd = _sample_command(args, max(v for v in (b["labels"], ev["labels"]) if v is not None), other=False)
                     if ev["labels"] is None:
                         # Only the Bonferroni rule reaches the probability, so the run fixes it with the draw: a bare

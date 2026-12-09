@@ -5,11 +5,12 @@ import numpy as np
 
 
 # ----------------------------------------------------------------------------- IO
-def read_raster(path, nodata=None):
+def read_raster(path, nodata=None, band=None):
     """(array, valid mask, geo) where geo is None for .npy and {transform, crs} for rasters. One band comes back as
     (H, W) from either format. A pixel is no-data where any band is not finite, where every band holds the no-data
     value (GDAL's dataset mask), or, on a GeoTIFF, where GDAL's mask says so (an internal mask, a .msk file, or an alpha
-    band beside one data band; _mask_bands says why only there)."""
+    band beside one data band; _mask_bands says why only there). `band` (counted from 1) reads that band alone, with
+    its own no-data value and mask."""
     if path.endswith(".npy"):
         # a mistyped path is a named refusal, not a traceback (bug hunt of 2026-10-06)
         try:
@@ -23,6 +24,11 @@ def read_raster(path, nodata=None):
             # 2026)
             raise SystemExit(f"{path}: a raster is a 2-D (H, W) or 3-D (C, H, W) array of numbers; this one is "
                              f"{a.ndim}-D {a.dtype} of shape {a.shape}")
+        if band is not None:
+            n = a.shape[0] if a.ndim == 3 else 1
+            if not 1 <= band <= n:
+                raise SystemExit(f"{path}: band {band} asked for; the array has {n} band(s)")
+            a = a[band - 1] if a.ndim == 3 else a
         nd, geo, gdal_valid, alpha_valid = nodata, None, None, None
     else:
         try:
@@ -36,8 +42,8 @@ def read_raster(path, nodata=None):
             raise SystemExit(f"{path}: no such file" if "://" not in path and not os.path.exists(path)
                              else f"{path}: not a raster rasterio can read ({exc})") from None
         with src:
-            a, gdal_valid, alpha_valid = _read_masked(src)
-            nd = src.nodata if nodata is None else nodata
+            a, gdal_valid, alpha_valid, b = _read_masked(src, band, path)
+            nd = (src.nodata if b is None else src.nodatavals[b - 1]) if nodata is None else nodata
             geo = {"transform": src.transform, "crs": src.crs}
     valid = np.isfinite(a).all(axis=0) if a.ndim == 3 else np.isfinite(a)
     if not path.endswith(".npy") and gdal_valid is not None:
@@ -73,13 +79,22 @@ def _mask_bands(src):
     return alpha_mask, other
 
 
-def _read_masked(src):
-    """(the data bands, GDAL's mask as valid pixels or None, the alpha band as valid pixels or None); _mask_bands says
-    which mask a raster carries."""
+def _read_masked(src, band=None, path=None):
+    """(the data bands, GDAL's mask as valid pixels or None, the alpha band as valid pixels or None, the band read or
+    None for all); _mask_bands says which mask a raster carries. `band` counts the data bands from 1 and reads that one
+    alone, with its own GDAL mask."""
     alpha_mask, other = _mask_bands(src)
     keep = [i + 1 for i in range(src.count) if i + 1 != alpha_mask]
+    alpha = src.read(alpha_mask) > 0 if alpha_mask else None
+    if band is not None:
+        if not 1 <= band <= len(keep):
+            raise SystemExit(f"{path}: band {band} asked for; the raster has {len(keep)} data band(s)"
+                             + (f" and an alpha band (band {alpha_mask}), which is read as its mask already"
+                                if alpha_mask else ""))
+        b = keep[band - 1]
+        return src.read(b), (src.read_masks(b) > 0 if other else None), alpha, b
     a = src.read(keep) if alpha_mask else src.read()
-    return a, (src.dataset_mask() > 0 if other else None), (src.read(alpha_mask) > 0 if alpha_mask else None)
+    return a, (src.dataset_mask() > 0 if other else None), alpha, None
 
 
 def _gdal_masked(path):
