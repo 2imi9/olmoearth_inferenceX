@@ -1236,7 +1236,7 @@ wheels = [
 
 [[package]]
 name = "olmoearth-inferencex"
-version = "1.20.4"
+version = "1.21.0"
 source = { editable = "." }
 dependencies = [
     { name = "huggingface-hub" },

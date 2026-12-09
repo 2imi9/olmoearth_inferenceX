@@ -362,9 +362,10 @@ def ratio(design, y_min, w_max, y_max=None, w_min=None, alpha=0.05, box=None, me
     (a range when values are unknown), the interval and the normal-theory one. method: "box" (the default), "direct"
     (the betting test inverted over the ratio, ratio_interval, with the box beside it as "box"; when the direct one is
     too large to compute, its interval is null and the box is still given) or None (no interval, for a caller with a
-    better one). `box` is 1.19.0's keyword, kept for one release: box=False is method=None, box=True the default."""
+    better one). `box` is 1.19.0's keyword, deprecated since 1.20.0 and to be removed in 1.22.0: box=False is
+    method=None, box=True the default."""
     if box is not None:
-        warnings.warn("ratio(box=...) is deprecated and will be removed in 1.21.0: use method='box' or method=None",
+        warnings.warn("ratio(box=...) is deprecated and will be removed in 1.22.0: use method='box' or method=None",
                       DeprecationWarning, stacklevel=2)
         if method != "box":
             raise ValueError("give method or the deprecated box, not both")
