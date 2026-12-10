@@ -313,17 +313,15 @@ def test_the_estimate_orders_the_scan_and_nothing_else(monkeypatch, forced):
     assert 0 < plain[0] < 1 - plain[1] < 1                      # both ends say something
 
 
-def test_box_keyword_is_a_deprecated_alias():
+def test_box_keyword_is_gone_and_method_is_checked():
+    """The deprecated box keyword is removed: method="box" (the default) was box=True, method=None was box=False."""
     d = design_of((3, 2), (5, 3), (0.5, 0.5))
     y, w = three_kinds(d, ((2, 1, 0), (0, 1, 1)))
-    with pytest.warns(DeprecationWarning):
-        old = ratio(d, y, w, alpha=0.1, box=True)
-    assert old == ratio(d, y, w, alpha=0.1) and old["method"] == METHOD_BOX and "box" not in old
-    with pytest.warns(DeprecationWarning):
-        none = ratio(d, y, w, alpha=0.1, box=False)
-    assert "interval" not in none and none == ratio(d, y, w, alpha=0.1, method=None)
-    with pytest.warns(DeprecationWarning), pytest.raises(ValueError, match="not both"):
-        ratio(d, y, w, box=True, method="direct")
+    with pytest.raises(TypeError, match="box"):
+        ratio(d, y, w, alpha=0.1, box=True)
+    out = ratio(d, y, w, alpha=0.1)
+    assert out == ratio(d, y, w, alpha=0.1, method="box") and out["method"] == METHOD_BOX and "box" not in out
+    assert "interval" not in ratio(d, y, w, alpha=0.1, method=None)
     with pytest.raises(ValueError, match="'box', 'direct' or None"):
         ratio(d, y, w, method="scan")
 
