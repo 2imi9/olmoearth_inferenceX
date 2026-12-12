@@ -88,8 +88,8 @@ REVIEWER_SOURCE_NOTE = ("A reviewer whose labels come from the map's own trainin
                         "grades agreement with that source, not accuracy.")
 
 HARD_RULES = (
-    "A review set is not a sample. It is chosen to hold errors, so its error rate overstates the map's. estimate and "
-    "certify refuse it.",
+    "A review set is not a sample. It is picked by the model's own scores, not at random, so its error rate is not "
+    "the map's. estimate and certify refuse it.",
     "certify needs a random sample: draw it with design \"random\" (certify once), \"sequential\" (labels can be "
     "added and certify run at every look) or with a condition layer. The default design serves estimate only; "
     "certify refuses it.",
@@ -277,7 +277,8 @@ CARDS = {
         ".json sidecar holding the design, which estimate and certify read. With other (a second map of the same "
         "grid and the same time) it draws only windows where the two maps differ, with an empty `reference_class` "
         "column, for estimate to say which map is more accurate. Designs: confidence (the default without "
-        "condition: stratified by confidence; estimate reads it, certify refuses it), random (serves estimate and "
+        "condition: stratified by confidence, which narrows the interval only where the confidence ranks the "
+        "reviewer's errors; estimate reads it, certify refuses it), random (serves estimate and "
         "certify; the default for a product's class map with confidence), sequential (a random order labelled from "
         "the top; extend adds windows later, keeping the labels, and certify holds at every look), proportional, "
         "tiles (a cluster design for labelling tile by tile) and condition (the default with condition: labels split "
@@ -739,7 +740,8 @@ def assess(
         summ["tied_at_cutoff"] = tied
     limits = ["This says where to look, not how wrong the map is: no labels were used." if reference is None else
               "The order says where to look. Its grade against the reference holds for this map and this reference only.",
-              "The review set is not a sample. It is chosen to hold errors, so its error rate overstates the map's.",
+              "The review set is not a sample. It is picked by the model's own scores, not at random, so its error "
+              "rate is not the map's.",
               "A window's confidence ranks windows; it is not the probability that the window is wrong.",
               ("Errors the model is sure of away from a class boundary come last in this order, so a review of the "
                "review set does not find them." if boundary_first else
@@ -785,6 +787,7 @@ def assess(
             said.append("Against the reference, no window has both a prediction and a majority reference label, so "
                         "nothing was graded.")
         limits.append("The reference raster is taken as truth" + (f": {ref['caveat']}." if ref.get("caveat") else "."))
+        limits.append(REVIEWER_SOURCE_NOTE)     # the order's grade too: against the training labels' source it flatters
     if condition is not None:
         blk = s["conditions"]
         per = blk["per_condition"]

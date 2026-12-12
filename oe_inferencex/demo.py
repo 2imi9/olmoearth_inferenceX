@@ -228,8 +228,8 @@ def run(out="oe_inferencex_demo", seed=0, budget=0.05, made_up=False):
   {audit}/
       the files `assess` writes for any map: the review sets as CSV with coordinates, the reasons, the summary
 
-What it is worth. The map is wrong on {100 * s['against_reference']['error_rate']:.0f}% of its windows. Of the {budget:.0%} the tool flags, {100 * at['precision_in_set']:.0f}% are really wrong, so a
-reviewer who goes where it points finds an error far more often than one who picks at random ({base}).
+What it is worth. The map is wrong on {100 * s['against_reference']['error_rate']:.0f}% of its windows. Of the {budget:.0%} the tool flags, {100 * at['precision_in_set']:.0f}% are really wrong, so on this
+tile a reviewer who goes where it points finds an error far more often than one who picks at random ({base}).
 
     review   errors it would find   a random review finds   the most any review could
 {table}
