@@ -10,9 +10,11 @@ Three things a user needs, and one they must be stopped from doing.
 
 - `sample_for_estimation` says which windows to label. The default design stratifies the map by confidence
   margin into quintiles and allocates the budget by Neyman's rule from the model's own confidence, so no label is
-  spent estimating stratum rates; on exp78's tasks it narrowed the interval to a median 0.80 of a random sample's
-  and to 0.63 on the cleanest map, with coverage intact everywhere. A plain random sample and a tile design are
-  also offered, the last because that is how people actually label. When the map records each window's input
+  spent estimating stratum rates; on exp78's tasks, graded on their own labels, it narrowed the interval to a median
+  0.80 of a random sample's and to 0.63 on the cleanest map, with coverage intact everywhere. Against a reviewer
+  whose errors the model's confidence does not rank, the stratified interval can be wider than a random sample's
+  (docs/Usage.md, "When the confidence design saves labels"). A plain random sample and a tile design are also
+  offered, the last because that is how people actually label. When the map records each window's input
   condition (a cloud flag, the modalities present), the "condition" design splits the labels equally across the
   conditions, never from the model's confidence. That confidence can overstate the accuracy of a condition read
   from an input combination the model was not trained on: it did on PASTIS for a probe trained on radar plus optical

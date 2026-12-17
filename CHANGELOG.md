@@ -6,6 +6,32 @@
 more release in 1.21.0 and is now removed: `method="box"` (the default) is the old `box=True` and `method=None` the
 old `box=False`. Passing `box=` raises `TypeError`. No command used it.
 
+The items below change text only: no computation, output number or default changed. They follow the kelp-mapping
+thesis behind 1.21.0's text items.
+
+- **Where to look first, not where it is wrong.** README's first sentence and the package description now say that
+  the order shows where to look first, as the rest of the docs do, not where the map is likely wrong. PyPI shows the
+  new description once a release carries it.
+- **What the order was graded against.** A new paragraph in Usage's `assess` section says that the rankings of errors
+  Usage quotes before it (exp112, exp113, exp88) were graded on labels from the source the model or probe was trained
+  on, as was exp98's at points from the campaign that gave the model's training labels, and gives the research
+  record's grades against references made apart from the training labels (exp94, exp99, exp103, exp104, exp111).
+  README's limits say that the ranking can look better against the training labels' source than against an
+  independent reviewer, and to check it with a few of that reviewer's labels.
+- **A review set's error rate.** The MCP server's hard rule, the skill, the MCP server's `assess` limits, Usage's
+  "The review set is not a sample", and `estimate`'s refusal of a review list (and its docstring) said that a review
+  set is chosen, selected or built to hold errors, so its error rate overstates the map's or is inflated; that holds
+  only where the model's confidence ranks the reviewer's errors. They now say that it is picked by the model's own
+  scores, not at random, so its error rate is not the map's, and Usage and the docstring say that exp78's numbers
+  were graded on the tasks' own labels. With a reference, the `assess` limits also carry the note on a reviewer whose
+  labels come from the map's own training labels, or from their source, as the `estimate`, which-map and `certify`
+  limits do.
+- **When the confidence design saves labels.** `sample --help`, the MCP server's `sample` card and the `estimate`
+  module's docstring now say that the confidence design narrows the interval only where the model's confidence ranks
+  the reviewer's errors, as Usage has said since 1.21.0; the docstring adds that exp78's gain was graded on the
+  tasks' own labels.
+- **The demo** says that its hit rate is that of its tile.
+
 ## 1.21.0 (2026-12-09)
 
 **A map inside a larger file.** `assess`, `sample`, `plan` and `scale` (and the MCP server's `assess`, `sample` and

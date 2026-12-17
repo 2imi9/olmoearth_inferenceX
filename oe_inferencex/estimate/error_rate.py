@@ -401,9 +401,10 @@ def _estimate_core(sample, wrong):
 
 def estimate_from_indices(indices, wrong, margin, valid=None):
     """An error rate from windows labelled without a design, treated as a simple random sample after checking only
-    that they do not look like a review list. The tool's own review set is refused: it is built to hold errors, and
-    labelling it then dividing gave two to six times the true rate on every task of exp78's export. Labels from the
-    confident end of the map, or clustered by tile, pass the check, and the interval is then not valid."""
+    that they do not look like a review list. The tool's own review set is refused: it is picked by the model's own
+    scores, and labelling it then dividing gave two to six times the true rate on every task of exp78's export, graded
+    on the tasks' own labels. Labels from the confident end of the map, or clustered by tile, pass the check, and the
+    interval is then not valid."""
     margin = np.asarray(margin, dtype=np.float64).ravel()
     valid = (np.ones(margin.size, bool) if valid is None else np.asarray(valid, bool).ravel()) & np.isfinite(margin)
     chk = review_set_check(indices, margin, valid)
@@ -417,7 +418,7 @@ def estimate_from_indices(indices, wrong, margin, valid=None):
             f"these {len(indices)} windows sit at a mean suspicion percentile of {chk['mean_suspicion_percentile']:.2f}, "
             f"above {chk['threshold']:.2f}, the most a random sample of that size reaches (a random sample sits at 0.50, "
             f"the review set near 0.97); {100 * chk['share_in_top_5pct']:.0f}% are in the top 5% most suspect. They are "
-            "an enriched set, not a sample, and the rate they give is inflated. Draw a sample with "
+            "an enriched set, not a sample, and the rate they give is not the map's. Draw a sample with "
             "sample_for_estimation, or pass a design.")
     sample = {"design": "random", "indices": np.asarray(indices, int), "n_population": int(valid.sum()), "budget": len(indices)}
     out = estimate_error_rate(sample, wrong)

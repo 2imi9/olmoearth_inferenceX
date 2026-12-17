@@ -111,8 +111,8 @@ def test_smaller_wording():
     usage = _joined("docs/Usage.md")
     assert "another CRS, pixel size or origin is refused, not resampled" in usage
     assert "as point values with no interval" in usage
-    assert ("Check it with a few labels: a random sample and `certify`, or a sample by confidence band."
-            in _joined("README.md"))
+    assert ("Check it with a few of that reviewer's labels: a random sample and `certify`, or a sample by confidence "
+            "band." in _joined("README.md"))
 
 
 def _sample(N, D, n):

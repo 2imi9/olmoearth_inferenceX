@@ -839,7 +839,8 @@ def add_sample_parser(sub):
                                          "class", "audit", "profile"),
                     default=None,
                     help="confidence (default without --condition): stratified by margin, allocated from the model's "
-                         "own confidence; tiles: how people actually label, with the cluster interval that requires; "
+                         "own confidence, which narrows the interval only where that confidence ranks the reviewer's "
+                         "errors; tiles: how people actually label, with the cluster interval that requires; "
                          "condition (default with --condition): stratified by input condition, labels split equally, "
                          "never from the model's confidence; random takes --condition too and only records it; "
                          "sequential: a random order labelled from the top, to which labels can be added (--extend), "

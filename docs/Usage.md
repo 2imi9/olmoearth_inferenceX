@@ -471,6 +471,30 @@ adds `against_reference`: the error rate, the errors captured at each budget, th
 baselines, and the caveat that another product's map used as a reference can flatter boundary-type signals
 ([exp18](https://github.com/2imi9/olmoearth_inferenceX-record/blob/main/docs/results/comparisons.md#dense-flood-masks-sen1floods11-exp18)).
 
+**What the order was graded against.** The rankings of errors quoted above (exp112, exp113, exp88) were graded on
+labels from the source the model or probe was trained on. So was a map from Ai2's fine-tuned AWF land-cover model,
+run with Ai2's deployment configuration, which ranked its errors at an AUROC of 0.85 at Ai2's expert-placed validation
+points, labelled in the same campaign as its training points
+([exp98](https://github.com/2imi9/olmoearth_inferenceX-record/blob/main/docs/results/comparisons.md#a-re-run-of-ai2s-ft-awf-deployment-graded-at-ai2s-own-points-exp98)).
+The research record also graded confidence against references made apart from the training labels. The same
+configuration, on 2017 imagery, ranked its errors at 0.64 at 271 plots of an independent random sample, under a
+one-to-one legend crosswalk, below the preregistered 0.70; the record's own v1.2 fine-tune scored 0.81 at Ai2's points
+and 0.64 at these plots
+([exp99](https://github.com/2imi9/olmoearth_inferenceX-record/blob/main/docs/results/comparisons.md#a-transfer-test-ai2s-ft-awf-deployment-configuration-on-2017-imagery-graded-at-an-independent-random-sample-exp99),
+[exp103](https://github.com/2imi9/olmoearth_inferenceX-record/blob/main/docs/results/comparisons.md#a-second-model-of-the-same-task-exp98s-and-exp99s-rules-on-a-v12-fine-tune-exp103)).
+The record cannot separate the year, the place, the legend and the move from expert-placed points to a random sample
+as the cause, and at 890 fresh plots more than 100 km from the AWF area the v1.2 fine-tune reached 0.73
+([exp111](https://github.com/2imi9/olmoearth_inferenceX-record/blob/main/docs/results/comparisons.md#a-blind-transfer-test-of-the-awf-fine-tunes-at-fresh-timesync-plots-exp111)).
+Three published products' own confidences ranked their errors at 0.72 to 0.79 against reference samples made by
+others, though the record notes that LCMAP's training and NLCD's points are related
+([exp94](https://github.com/2imi9/olmoearth_inferenceX-record/blob/main/docs/results/comparisons.md#five-more-reference-samples-three-continents-seven-years-exp94)).
+Ai2's Forest Loss Driver ranked its disagreements with MapBiomas Alerta's analysts at 0.77, except its confident
+confusions between agriculture and mining
+([exp104](https://github.com/2imi9/olmoearth_inferenceX-record/blob/main/docs/results/comparisons.md#a-second-task-ai2s-forest-loss-driver-model-at-2026-mapbiomas-alerta-alerts-exp104)).
+Before relying on the order against a reviewer independent of the training labels, check it with a few of that
+reviewer's labels: a random sample and `certify`, or a sample by confidence band (`--design profile --profile-by
+confidence:3`).
+
 ### boundary
 
 Is the map worse at its class edges than inside its patches? `boundary` writes the band of pixels within a given
@@ -949,8 +973,9 @@ the reviewer's errors for one definition of an error, the file changes that defi
 are likeliest on the very pairs it accepts. tests/test_also_accept.py enumerates both readings' coverage, and the two
 together, on small maps.
 
-**The review set is not a sample.** It is selected to contain errors, so its error rate overstates the map's (1.8 to
-5.8 times on exp78's tasks). `sample` draws windows with weights the estimator undoes; the review set has none.
+**The review set is not a sample.** It is picked by the model's own scores, not at random, so its error rate is not
+the map's: on exp78's tasks, graded on their own labels, it was 1.8 to 5.8 times the map's. `sample` draws windows
+with weights the estimator undoes; the review set has none.
 
 ### audit
 

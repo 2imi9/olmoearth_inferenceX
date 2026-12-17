@@ -1,8 +1,8 @@
 olmoearth_inferenceX
 ====================
 
-Checks an Earth-observation map after inference: where it is likely wrong, how wrong it is, which part you can
-trust, and which of two maps is better.
+Checks an Earth-observation map after inference: where to look first, how wrong it is, which part you can trust,
+and which of two maps is better.
 
 - It reads only what a model or product writes out: per-class scores, a class map with its confidence band, or two
   class maps alone, to compare them.
@@ -213,7 +213,7 @@ Limits
 ------
 
 - Without labels it tells you where to look, not how wrong the map is.
-- In a new place or year the ranking can weaken. Check it with a few labels: a random sample and `certify`, or a sample by confidence band.
+- In a new place or year the ranking can weaken. Graded on the map's own training labels or their source, it can look better than it does against an independent reviewer. Check it with a few of that reviewer's labels: a random sample and `certify`, or a sample by confidence band.
 - When two legends draw a class boundary differently (grass or shrub, say), only labels find those errors.
 - Intervals and certified zones assume the labels are right.
 - If parts of the map were made from different inputs (clouds, a missing sensor), use `--condition`.

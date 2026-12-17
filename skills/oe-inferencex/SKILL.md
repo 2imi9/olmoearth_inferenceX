@@ -103,8 +103,8 @@ and `truth.tif`; Usage's worked example), each with the tools it uses and what t
 
 Do not work around them. The package refuses only what a rule says it refuses; the rest is up to you.
 
-- A review set is not a sample. It is chosen to hold errors, so its error rate overstates the map's. estimate and
-  certify refuse it.
+- A review set is not a sample. It is picked by the model's own scores, not at random, so its error rate is not the
+  map's. estimate and certify refuse it.
 - certify needs a random sample: draw it with design "random" (certify once), "sequential" (labels can be added
   and certify run at every look) or with a condition layer. The default design serves estimate only; certify
   refuses it.
