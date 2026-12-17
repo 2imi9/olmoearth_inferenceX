@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.22.0 (2026-12-16)
 
 **`stratified.ratio` no longer takes `box=`.** The keyword, from 1.19.0 and deprecated since 1.20.0, was kept one
 more release in 1.21.0 and is now removed: `method="box"` (the default) is the old `box=True` and `method=None` the
@@ -11,7 +11,7 @@ thesis behind 1.21.0's text items.
 
 - **Where to look first, not where it is wrong.** README's first sentence and the package description now say that
   the order shows where to look first, as the rest of the docs do, not where the map is likely wrong. PyPI shows the
-  new description once a release carries it.
+  new description from this release.
 - **What the order was graded against.** A new paragraph in Usage's `assess` section says that the rankings of errors
   Usage quotes before it (exp112, exp113, exp88) were graded on labels from the source the model or probe was trained
   on, as was exp98's at points from the campaign that gave the model's training labels, and gives the research
